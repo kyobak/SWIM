@@ -2,8 +2,9 @@
 .venv/
 venv/
 
-# 데이터 (용량이 크고 다시 받을 수 있음 → 공유 드라이브 사용)
-data/
+# 원본 데이터 (용량이 크고 수집 코드로 다시 받을 수 있음)
+# data/processed/ 는 팀 공유를 위해 Git에 올림
+data/raw/
 
 # Python
 __pycache__/

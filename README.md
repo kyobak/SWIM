@@ -9,7 +9,6 @@
 - 📄 계획서 (연구 계획서 · 로드맵 실행 가이드 · 팀 운영): https://claude.ai/artifact/34KrTQmswcgomst9AhduMU
 - 🗓 정기회의 시간 조율 (when2meet): https://www.when2meet.com/?39442652-7c4JP
 - 📒 팀 노션: _(개설 후 추가)_
-- 💾 데이터 공유 드라이브: _(개설 후 추가)_
 
 ---
 
@@ -114,9 +113,9 @@ python -c "import pandas, pykrx, lightgbm; print('ok')"
 ### 폴더 구조 (예정)
 ```
 SWIM/
-├── data/            # ❌ 커밋 금지 — 공유 드라이브에서 받기
-│   ├── raw/
-│   └── processed/   # close · volume · ret · pbr · mask (.parquet)
+├── data/
+│   ├── raw/         # ❌ 커밋 금지 — 원본, 수집 코드로 다시 받을 수 있음
+│   └── processed/   # ✅ Git으로 공유 — close · volume · ret · pbr · mask (.parquet)
 ├── src/             # data · operators · backtest · metrics · config · ml · plots
 ├── notebooks/       # 개인 실험용 (이름_주제.ipynb)
 ├── experiments/     # 실험 로그, 결과 그림, final_config.json
@@ -133,13 +132,17 @@ SWIM/
 2. **3주차부터:** 공용 파일(`src/operators.py`, `src/backtest.py`, `src/metrics.py`, `src/config.py`)을 고칠 때는 `이름/작업명` 브랜치 → Pull Request → 팀장 리뷰 후 merge.
 3. 작업 시작 전에 항상 `git pull`.
 4. 커밋 메시지는 한국어 한 줄로 무엇을 했는지: `연산자 ts_corr 추가`, `유니버스 수집 코드 작성`
-5. **커밋 금지:** `data/`, `.venv/`, API 키·비밀번호. (`.gitignore`에 설정되어 있음)
+5. **커밋 금지:** `data/raw/`, `.venv/`, API 키·비밀번호. (`.gitignore`에 설정되어 있음)
 6. **노트북(.ipynb)은 개인용**입니다. 두 사람이 같은 노트북을 고치지 마세요. 다시 쓸 코드는 `src/`의 `.py`로 옮깁니다.
 
 ### 연구 규칙 (결과의 신뢰도가 걸린 규칙)
 - **테스트 구간(2024.01.01 이후)은 아무도 열지 않습니다.** 6주차 실험 동결 때 팀장이 단 한 번만 실행합니다. 개인 노트북에서도 `RESEARCH_END`(2023-12-31) 이후 데이터는 쓰지 않습니다.
   - 학습 2015–2021 / 검증 2022–2023 / 테스트 2024–
-- **데이터는 한 번만 받습니다.** 김용태가 만든 `data/processed/`를 공유 드라이브에서 받아 모두 같은 데이터를 씁니다.
+- **데이터는 Git으로 공유합니다.** 김용태가 만든 `data/processed/`를 커밋하면 나머지는 `git pull`로 받아 모두 같은 데이터를 씁니다.
+  - `data/processed/`는 **김용태만 커밋**합니다. 다른 사람은 데이터 파일을 수정·커밋하지 않습니다.
+  - 데이터는 수집 코드를 고쳐 **다시 받았을 때만** 갱신합니다. Git은 모든 버전을 영구 저장하므로 자주 바꾸면 저장소가 무거워집니다.
+  - GitHub은 **100MB 넘는 파일을 거부**합니다. 파일 하나가 50MB를 넘으면 커밋 전에 팀장에게 알려 주세요.
+  - 원본(`data/raw/`)은 올리지 않습니다. 수집 코드(`src/data.py`)만 있으면 누구나 다시 받을 수 있습니다.
 - **실험 ID는 사람별 번호대:** 박재원 `A0xx` · 박지수 `A1xx` · 김용태 `A2xx` · 박지성 `A3xx`
 - **모든 실험은 기록합니다.** 수식·설정·학습 Sharpe·검증 Sharpe·채택 여부·메모. 실패한 실험도 기록합니다 — 그 자체가 RQ2의 근거입니다.
 - **검증 구간에서 좋아졌을 때만 채택**합니다. 한 번에 하나만 바꿉니다.
