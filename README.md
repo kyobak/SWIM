@@ -8,7 +8,7 @@
 
 - 📄 계획서 (연구 계획서 · 로드맵 실행 가이드 · 팀 운영): https://claude.ai/artifact/34KrTQmswcgomst9AhduMU
 - 🗓 정기회의 시간 조율 (when2meet): https://www.when2meet.com/?39442652-7c4JP
-- 📒 팀 노션: _(개설 후 추가)_
+- 📒 팀 노션: https://app.notion.com/p/Alpha-Lab-40667a87bd9d8012a717dd72d26f0627?source=copy_link
 
 ---
 
