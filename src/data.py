@@ -375,4 +375,4 @@ def collect_market_cap():
     print(f"저장 폴더: {folder}")
 
 if __name__ == "__main__":
-    collect_daily_data()
+    collect_market_cap()
