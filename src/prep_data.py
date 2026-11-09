@@ -213,8 +213,70 @@ def prepare(project_root, delisted=None):
     return report
 
 
+def prepare_mktcap(project_root):
+    """기존 패널 기준으로 일별 시가총액만 가공·검증합니다."""
+    root = Path(project_root).resolve()
+    processed = root / "data" / "processed"
+    close = pd.read_parquet(processed / "close.parquet")
+    if close.empty or close.index.has_duplicates or close.columns.has_duplicates:
+        raise ValueError("기준 close.parquet의 행·열을 확인하세요.")
+    if not close.index.is_monotonic_increasing:
+        raise ValueError("기준 거래일이 오름차순이 아닙니다.")
+
+    series_by_ticker = {}
+    for number, ticker in enumerate(close.columns, 1):
+        path = root / "data" / "raw" / "mktcap" / f"{ticker}.parquet"
+        if not path.is_file():
+            raise FileNotFoundError(f"시가총액 원본 누락: {ticker}")
+        frame = pd.read_parquet(path)
+        if frame.empty or "시가총액" not in frame.columns:
+            raise ValueError(f"시가총액 원본 형식 확인 필요: {ticker}")
+        frame.index = pd.DatetimeIndex(pd.to_datetime(frame.index))
+        if frame.index.has_duplicates or frame.index.hasnans:
+            raise ValueError(f"시가총액 원본 날짜 확인 필요: {ticker}")
+        values = pd.to_numeric(frame["시가총액"], errors="raise")
+        if values.abs().max() > 2**53:
+            raise ValueError(f"실수형 저장 시 정수 정밀도 확인 필요: {ticker}")
+        values = values.reindex(close.index).astype(float)
+        values = values.replace([np.inf, -np.inf], np.nan)
+        available = values.notna() & values.gt(0)
+        active = close[ticker].notna()
+        if (active & ~available).any():
+            count = int((active & ~available).sum())
+            raise ValueError(f"{ticker}: 가격 유효일 중 시가총액 {count}건 누락")
+        # 거래정지·가격 결측은 다른 수치 패널과 동일하게 NaN 처리합니다.
+        series_by_ticker[ticker] = values.where(available & active)
+        if number % 100 == 0 or number == len(close.columns):
+            print(f"시가총액 원본 대조: {number}/{len(close.columns)}", flush=True)
+
+    mktcap = pd.DataFrame(series_by_ticker).reindex(
+        index=close.index, columns=close.columns
+    )
+    mktcap.index.name = close.index.name
+    mktcap.columns.name = close.columns.name
+    if not mktcap.index.equals(close.index) or not mktcap.columns.equals(close.columns):
+        raise ValueError("시가총액 패널의 공통 행·열 검증 실패")
+    for ticker, expected in series_by_ticker.items():
+        pd.testing.assert_series_equal(mktcap[ticker], expected, check_names=False)
+
+    temporary = processed / "mktcap.tmp.parquet"
+    mktcap.to_parquet(temporary)
+    restored = pd.read_parquet(temporary)
+    pd.testing.assert_frame_equal(restored, mktcap, check_freq=False)
+    target = processed / "mktcap.parquet"
+    temporary.replace(target)
+    print(f"\n시가총액 저장·검증 완료: {target}", flush=True)
+    print(f"형태: {len(mktcap)}거래일 × {len(mktcap.columns)}종목", flush=True)
+    print(f"파일 크기: {target.stat().st_size / 1_000_000:.2f} MB", flush=True)
+    return target
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-root", type=Path, default=Path.cwd())
+    parser.add_argument("--mktcap-only", action="store_true", help="시가총액만 가공")
     args = parser.parse_args()
-    prepare(args.project_root)
+    if args.mktcap_only:
+        prepare_mktcap(args.project_root)
+    else:
+        prepare(args.project_root)
