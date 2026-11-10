@@ -1,7 +1,7 @@
 import pandas as pd
 from pandas.testing import assert_frame_equal
 
-from src.operators import rank, ts_delay, ts_delta, ts_mean
+from src.operators import rank, ts_delay, ts_delta, ts_mean, ts_std, ts_corr, group_neutralize
 
 
 NAN = float("nan")
@@ -44,3 +44,32 @@ def test_ts_mean_requires_a_full_window():
         {"A": [NAN, 11.0, 13.5], "B": [NAN, NAN, NAN]}, index=x.index
     )
     assert_frame_equal(ts_mean(x, 2), expected)
+
+
+def test_ts_std_calculates_sample_std_per_stock():
+    x = pd.DataFrame({"A": [1.0, 3.0, 5.0], "B": [7.0, 7.0, 7.0]})
+    expected = pd.DataFrame(
+        {"A": [NAN, NAN, 2.0], "B": [NAN, NAN, 0.0]}
+    )
+    assert_frame_equal(ts_std(x, 3), expected)
+
+
+def test_ts_corr_compares_matching_stocks():
+    x = pd.DataFrame({"A": [1.0, 2.0, 3.0], "B": [1.0, 2.0, 3.0]})
+    y = pd.DataFrame({"B": [6.0, 4.0, 2.0], "A": [2.0, 4.0, 6.0]})
+    expected = pd.DataFrame(
+        {"A": [NAN, NAN, 1.0], "B": [NAN, NAN, -1.0]}
+    )
+    result = ts_corr(x, y, 3)
+    assert_frame_equal(result, expected, check_like=True)
+
+
+def test_group_neutralize_subtracts_each_dates_group_mean():
+    x = pd.DataFrame(
+        {"A": [10.0, 20.0], "B": [14.0, 16.0], "C": [30.0, 40.0]}
+    )
+    groups = pd.Series({"C": "금융", "B": "IT", "A": "IT"})
+    expected = pd.DataFrame(
+        {"A": [-2.0, 2.0], "B": [2.0, -2.0], "C": [0.0, 0.0]}
+    )
+    assert_frame_equal(group_neutralize(x, groups), expected)
