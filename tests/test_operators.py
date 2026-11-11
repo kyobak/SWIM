@@ -73,3 +73,25 @@ def test_group_neutralize_subtracts_each_dates_group_mean():
         {"A": [-2.0, 2.0], "B": [2.0, -2.0], "C": [0.0, 0.0]}
     )
     assert_frame_equal(group_neutralize(x, groups), expected)
+
+
+def test_group_neutralize_accepts_dataframe_groups():
+    dates = pd.to_datetime(["2023-01-05", "2023-01-06"])
+
+    x = pd.DataFrame(
+        {"A": [10.0, 20.0], "B": [14.0, 16.0], "C": [30.0, 40.0]},
+        index=dates,
+    )
+
+    # 실제 sector 데이터처럼 날짜 × 종목 형태로 업종 정보를 전달한다.
+    groups = pd.DataFrame(
+        {"C": ["금융", "금융"], "B": ["IT", "IT"], "A": ["IT", "IT"]},
+        index=dates,
+    )
+
+    expected = pd.DataFrame(
+        {"A": [-2.0, 2.0], "B": [2.0, -2.0], "C": [0.0, 0.0]},
+        index=dates,
+    )
+
+    assert_frame_equal(group_neutralize(x, groups), expected)
