@@ -23,3 +23,30 @@ def ts_mean(x: pd.DataFrame, n: int) -> pd.DataFrame:
     if n < 1:
         raise ValueError("n은 1 이상이어야 합니다.")
     return x.rolling(window=n, min_periods=n).mean()
+
+
+def ts_std(x: pd.DataFrame, n: int) -> pd.DataFrame:
+    """종목별로 최근 n거래일의 표본 표준편차를 계산한다."""
+    if n < 2:
+        raise ValueError("n은 2 이상이어야 합니다.")
+    return x.rolling(window=n, min_periods=n).std(ddof=1)
+
+
+def ts_corr(x: pd.DataFrame, y: pd.DataFrame, n: int) -> pd.DataFrame:
+    """종목별로 최근 n거래일의 두 값 사이 상관계수를 계산한다."""
+    if n < 2:
+        raise ValueError("n은 2 이상이어야 합니다.")
+    return x.rolling(window=n, min_periods=n).corr(y, pairwise=False)
+
+
+def group_neutralize(
+    x: pd.DataFrame,
+    groups: pd.Series | pd.DataFrame,
+) -> pd.DataFrame:
+    """날짜별로 종목 값에서 업종 평균을 뺀다. 업종은 전 기간 동일하다고 가정한다."""
+    if isinstance(groups, pd.DataFrame):
+        groups = groups.iloc[-1]
+
+    groups = groups.reindex(x.columns)
+    group_means = x.T.groupby(groups).transform("mean").T
+    return x - group_means
