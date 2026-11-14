@@ -1,5 +1,6 @@
 import pandas as pd
 from pandas.testing import assert_frame_equal
+from src.operators import ts_decay_linear
 
 from src.operators import rank, ts_delay, ts_delta, ts_mean, ts_std, ts_corr, group_neutralize
 
@@ -95,3 +96,41 @@ def test_group_neutralize_accepts_dataframe_groups():
     )
 
     assert_frame_equal(group_neutralize(x, groups), expected)
+
+
+def test_ts_decay_linear_weights_recent_values_more():
+    dates = pd.date_range("2023-01-02", periods=4)
+
+    x = pd.DataFrame(
+        {
+            "A": [10.0, 20.0, 30.0, 40.0],
+            "B": [40.0, 30.0, 20.0, 10.0],
+        },
+        index=dates,
+    )
+
+    expected = pd.DataFrame(
+        {
+            "A": [NAN, NAN, 140 / 6, 200 / 6],
+            "B": [NAN, NAN, 160 / 6, 100 / 6],
+        },
+        index=dates,
+    )
+
+    assert_frame_equal(ts_decay_linear(x, 3), expected)
+
+
+def test_ts_decay_linear_requires_a_complete_window():
+    x = pd.DataFrame({"A": [10.0, NAN, 30.0, 40.0, 50.0]})
+
+    expected = pd.DataFrame(
+        {"A": [NAN, NAN, NAN, NAN, 260 / 6]}
+    )
+
+    assert_frame_equal(ts_decay_linear(x, 3), expected)
+
+
+def test_ts_decay_linear_window_one_preserves_values():
+    x = pd.DataFrame({"A": [10.0, NAN, 30.0]})
+
+    assert_frame_equal(ts_decay_linear(x, 1), x)
