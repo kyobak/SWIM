@@ -36,3 +36,8 @@ def load(name: str, allow_test: bool = False) -> pd.DataFrame:
     if isinstance(df.index, pd.DatetimeIndex) and not allow_test:
         df = df.loc[:RESEARCH_END]
     return df
+
+
+# ── 거래비용 ───────────────────────────────────────────
+# 사고판 금액 1원당 비용 (수수료 + 세금 + 슬리피지 가정). 거래비용 조사 전까지 0.25%로 고정
+COST = 0.0025
