@@ -50,3 +50,17 @@ def group_neutralize(
     groups = groups.reindex(x.columns)
     group_means = x.T.groupby(groups).transform("mean").T
     return x - group_means
+
+
+def ts_decay_linear(x: pd.DataFrame, n: int) -> pd.DataFrame:
+    """최근 n거래일에 오래된 값부터 1~n의 가중치를 주어 평균을 구한다."""
+    if n < 1:
+        raise ValueError("n은 1 이상이어야 합니다.")
+
+    weights = list(range(1, n + 1))
+    weight_sum = sum(weights)
+
+    return x.rolling(window=n, min_periods=n).apply(
+        lambda values: (values * weights).sum() / weight_sum,
+        raw=True,
+    )
