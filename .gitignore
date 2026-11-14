@@ -24,5 +24,6 @@ Thumbs.db
 .idea/
 
 # 가상환경
-.venv312/
+.venv311/
 .venv/
+.venv312/
