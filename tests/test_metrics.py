@@ -40,5 +40,5 @@ def test_rank_ic_perfect_foresight_is_one():
 
 def test_turnover_by_hand():
     w = pd.DataFrame({"A": [0.5, 0.5, -0.5], "B": [-0.5, -0.5, 0.5]})
-    # 첫날 0(이전 값 없음), 둘째 날 변화 없음, 셋째 날 A·B 각각 1.0 변화
-    assert list(metrics.turnover(w)) == [0.0, 0.0, 2.0]
+    # 첫날 0 → 첫 포지션(1.0), 둘째 날 변화 없음, 셋째 날 A·B 각각 1.0 변화
+    assert list(metrics.turnover(w)) == [1.0, 0.0, 2.0]

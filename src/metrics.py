@@ -55,4 +55,7 @@ def turnover(weights: pd.DataFrame) -> pd.Series:
 
     1.0이면 전체 자산의 절반을 팔고 절반을 산 것과 같다. 거래비용은 이 값에 비례한다.
     """
-    return weights.fillna(0).diff().abs().sum(axis=1)
+    w = weights.fillna(0)
+    change = w.diff()
+    change.iloc[0] = w.iloc[0]          # 첫날은 '비중 0 → 첫 포지션'으로 전부 새로 산 것
+    return change.abs().sum(axis=1)

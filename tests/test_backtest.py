@@ -81,3 +81,11 @@ def test_exclude_starts_previous_trading_day():
     assert not mask.loc["2020-02-04", "000001"]
     assert not mask.loc["2020-02-05", "000001"]
     assert mask.loc["2020-02-06", "000001"]
+
+
+def test_first_day_entry_cost_charged():
+    # 첫날부터 포지션을 잡으면 그날 진입 비용이 빠져야 한다 (리뷰 반영)
+    ret, mask = make()
+    ret.iloc[0] = 0.0
+    net, w, _ = backtest(ret.rank(axis=1), ret, mask, cost=0.01)
+    assert np.isclose(net.iloc[0], -0.01 * w.iloc[0].abs().sum())
