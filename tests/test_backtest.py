@@ -1,0 +1,83 @@
+"""엔진 테스트: 엔진이 '정직한지'(미래를 보지 않는지) 증명한다."""
+import numpy as np
+import pandas as pd
+
+from src.backtest import backtest, build_mask
+
+
+def make(n_days=50, n_stocks=10, seed=0):
+    rng = np.random.default_rng(seed)
+    idx = pd.bdate_range("2020-01-01", periods=n_days)
+    cols = [f"{i:06d}" for i in range(n_stocks)]
+    ret = pd.DataFrame(rng.normal(0, 0.02, (n_days, n_stocks)), idx, cols)
+    mask = pd.DataFrame(True, idx, cols)
+    return ret, mask
+
+
+def test_constant_alpha_earns_zero():
+    # 모든 종목에 같은 점수 → 시장중립화하면 비중 0 → 수익 0
+    ret, mask = make()
+    net, w, _ = backtest(ret * 0 + 1, ret, mask, cost=0)
+    assert np.allclose(net, 0)
+    assert np.allclose(w, 0)
+
+
+def test_no_lookahead():
+    # 내일 수익률을 미리 아는 알파(cheat)는 엄청난 수익이,
+    # 오늘 수익률만 아는 알파(honest)는 거의 0이 나와야 정직한 엔진이다.
+    ret, mask = make(n_days=500)
+    cheat, _, _ = backtest(ret.shift(-1), ret, mask, cost=0)
+    honest, _, _ = backtest(ret, ret, mask, cost=0)
+    assert cheat.mean() > 10 * abs(honest.mean())
+
+
+def test_weights_market_neutral_and_gross_one():
+    ret, mask = make()
+    _, w, _ = backtest(ret.rank(axis=1), ret, mask)
+    assert np.allclose(w.sum(axis=1), 0)            # 산 금액 = 판 금액
+    assert np.allclose(w.abs().sum(axis=1), 1)      # 총 투자 금액 1
+
+
+def test_cost_reduces_return():
+    ret, mask = make()
+    alpha = ret.rank(axis=1)
+    a, _, _ = backtest(alpha, ret, mask, cost=0)
+    b, _, _ = backtest(alpha, ret, mask, cost=0.01)
+    assert b.sum() < a.sum()
+
+
+def test_masked_stock_gets_no_weight():
+    ret, mask = make()
+    mask["000000"] = False
+    _, w, _ = backtest(ret.rank(axis=1), ret, mask)
+    assert (w["000000"] == 0).all()
+
+
+def test_universe_applies_from_next_trading_day():
+    # 1/31(월말) 목록은 2/1부터 적용, 1/31 당일은 아직 이전 목록이어야 한다
+    idx = pd.bdate_range("2020-01-27", "2020-02-07")
+    close = pd.DataFrame(1.0, idx, ["000001", "000002"])
+    universe = {"20200131": ["000001"]}
+    mask = build_mask(close, universe, exclude=[])
+    assert not mask.loc["2020-01-31", "000001"]
+    assert mask.loc["2020-02-03", "000001"]
+    assert not mask.loc["2020-02-03", "000002"]
+
+
+def test_suspended_day_excluded():
+    idx = pd.bdate_range("2020-01-27", "2020-02-07")
+    close = pd.DataFrame(1.0, idx, ["000001"])
+    close.loc["2020-02-04", "000001"] = np.nan      # 거래정지
+    mask = build_mask(close, {"20200131": ["000001"]}, exclude=[])
+    assert not mask.loc["2020-02-04", "000001"]
+
+
+def test_exclude_starts_previous_trading_day():
+    # 2/5 수익률을 받지 않으려면 2/4 비중부터 0이어야 한다
+    idx = pd.bdate_range("2020-01-27", "2020-02-07")
+    close = pd.DataFrame(1.0, idx, ["000001"])
+    mask = build_mask(close, {"20200131": ["000001"]},
+                      exclude=[("000001", "2020-02-05", "2020-02-05", "test")])
+    assert not mask.loc["2020-02-04", "000001"]
+    assert not mask.loc["2020-02-05", "000001"]
+    assert mask.loc["2020-02-06", "000001"]
