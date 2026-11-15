@@ -72,7 +72,7 @@ def backtest(alpha: pd.DataFrame, ret: pd.DataFrame, mask: pd.DataFrame, cost: f
     held = w.shift(1).fillna(0)                             # ★ 어제 정한 비중으로 오늘 수익
     gross = (held * ret.reindex_like(held).fillna(0)).sum(axis=1)
     to = metrics.turnover(w)
-    net = gross - to.shift(1).fillna(0) * cost              # 어제 바꾼 만큼 비용 차감
+    net = gross - to * cost                                 # 오늘 종가에 사고판 만큼 오늘 비용 차감
     return net, w, to
 
 
