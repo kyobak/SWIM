@@ -89,3 +89,33 @@ def test_first_day_entry_cost_charged():
     ret.iloc[0] = 0.0
     net, w, _ = backtest(ret.rank(axis=1), ret, mask, cost=0.01)
     assert np.isclose(net.iloc[0], -0.01 * w.iloc[0].abs().sum())
+
+
+def test_rebalance_1_is_same_as_daily():
+    ret, mask = make()
+    alpha = ret.rank(axis=1)
+    a, wa, _ = backtest(alpha, ret, mask)
+    b, wb, _ = backtest(alpha, ret, mask, rebalance=1)
+    assert np.allclose(a, b) and np.allclose(wa, wb)
+
+
+def test_weights_change_only_on_rebalance_days():
+    ret, mask = make(n_days=30)
+    _, w, to = backtest(ret.rank(axis=1), ret, mask, rebalance=5)
+    changed_days = np.flatnonzero(to.values > 1e-12)
+    assert set(changed_days) <= set(range(0, 30, 5))
+
+
+def test_rebalance_exits_masked_stock_immediately():
+    ret, mask = make(n_days=30)
+    mask.iloc[2:, 0] = False                         # 3번째 날부터 첫 종목이 투자 대상에서 빠짐
+    _, w, _ = backtest(ret.rank(axis=1), ret, mask, rebalance=10)
+    assert (w.iloc[2:, 0] == 0).all()
+
+
+def test_rebalance_lowers_turnover():
+    ret, mask = make(n_days=200)
+    alpha = ret.rank(axis=1)
+    _, _, daily = backtest(alpha, ret, mask, rebalance=1)
+    _, _, weekly = backtest(alpha, ret, mask, rebalance=5)
+    assert weekly.mean() < daily.mean()
