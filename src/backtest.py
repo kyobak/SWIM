@@ -10,6 +10,7 @@ import json
 from datetime import date
 from functools import lru_cache
 
+import numpy as np
 import pandas as pd
 
 from src import config, metrics
@@ -56,11 +57,16 @@ def build_mask(close: pd.DataFrame, universe: dict, exclude=EXCLUDE) -> pd.DataF
     return mask
 
 
-def backtest(alpha: pd.DataFrame, ret: pd.DataFrame, mask: pd.DataFrame, cost: float = config.COST):
+def backtest(alpha: pd.DataFrame, ret: pd.DataFrame, mask: pd.DataFrame, cost: float = config.COST,
+             rebalance: int = 1):
     """롱숏 시장중립 백테스트.
 
     매일 투자 대상 종목의 알파에서 평균을 빼고(시장중립),
     절댓값 합이 1이 되도록 나눠 비중을 만든다 (산 금액 0.5 + 판 금액 0.5).
+
+    rebalance: 며칠마다 비중을 새로 맞출지 (1=매일, 5=주 1회, 21=월 1회).
+               그 사이에는 직전 비중을 그대로 유지한다.
+               단, 투자 대상에서 빠진 종목(거래정지·정리매매 등)은 그날 바로 비중 0으로 정리한다.
 
     반환: (net 하루 수익률, 비중 표, 회전율)
     """
@@ -68,6 +74,11 @@ def backtest(alpha: pd.DataFrame, ret: pd.DataFrame, mask: pd.DataFrame, cost: f
     a = a.sub(a.mean(axis=1), axis=0)                       # 시장중립: 평균 0
     gross_size = a.abs().sum(axis=1).replace(0, float("nan"))
     w = a.div(gross_size, axis=0).fillna(0)                 # 절댓값 합 = 1
+
+    if rebalance > 1:
+        is_rebalance_day = (np.arange(len(w)) % rebalance) == 0
+        w = w[is_rebalance_day].reindex(w.index).ffill()    # 리밸런싱 날 비중을 다음 리밸런싱까지 유지
+        w = w.where(mask, 0.0)                              # 투자 대상에서 빠지면 즉시 정리
 
     held = w.shift(1).fillna(0)                             # ★ 어제 정한 비중으로 오늘 수익
     gross = (held * ret.reindex_like(held).fillna(0)).sum(axis=1)
@@ -96,14 +107,14 @@ def _summary(net: pd.Series, period) -> dict:
 
 
 def report(alpha, id, formula, owner, changed="", settings="", adopted="", note="",
-           cost=config.COST, log=True, verbose=True):
+           cost=config.COST, rebalance=1, log=True, verbose=True):
     """알파 하나를 백테스트해서 성적표를 출력하고 experiments/log.csv에 한 줄 추가한다.
 
     예) report(rank(-ts_delta(close, 5)), id="A001", formula="rank(-ts_delta(close,5))", owner="박재원")
     """
     close, ret, mask = _research_data()
-    net, w, to = backtest(alpha, ret, mask, cost)
-    gross, _, _ = backtest(alpha, ret, mask, cost=0)         # 비용 효과를 따로 보기 위해
+    net, w, to = backtest(alpha, ret, mask, cost, rebalance)
+    gross, _, _ = backtest(alpha, ret, mask, cost=0, rebalance=rebalance)         # 비용 효과를 따로 보기 위해
     ic = metrics.rank_ic(alpha.reindex_like(mask), ret, mask)
 
     train, valid = _summary(net, config.TRAIN), _summary(net, config.VALID)
@@ -113,7 +124,7 @@ def report(alpha, id, formula, owner, changed="", settings="", adopted="", note=
         "owner": owner,
         "formula": formula,
         "changed": changed,
-        "settings": settings or f"longshort, cost={cost}",
+        "settings": settings or f"longshort, cost={cost}, rebalance={rebalance}",
         "train_sharpe": round(train["sharpe"], 3),
         "valid_sharpe": round(valid["sharpe"], 3),
         "ic": round(float(ic.loc[config.VALID[0]:config.VALID[1]].mean()), 4),
