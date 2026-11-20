@@ -7,7 +7,7 @@
 목표는 높은 백테스트 수익률이 아니라 **과적합을 통제한 정직한 결과**입니다.
 
 - 📄 계획서 (연구 계획서 · 로드맵 실행 가이드 · 팀 운영): https://claude.ai/artifact/34KrTQmswcgomst9AhduMU
-- 🗓 정기회의 시간 조율 (when2meet): https://www.when2meet.com/?39442652-7c4JP
+- 🗓 정기회의: 매주 목요일 30분 (일정 변경 시 단톡 공지)
 - 📒 팀 노션: https://app.notion.com/p/Alpha-Lab-40667a87bd9d8012a717dd72d26f0627?source=copy_link
 
 ---
@@ -18,7 +18,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 활동 기간 | 2026.10.12(월) ~ 12.18(금) · **우리 팀은 10.26(월) 시작** |
+| 활동 기간 | 2026.10.12(월) ~ 12.18(금) · **우리 팀은 11.05(목) 킥오프** |
 | **최종 제출 마감** | **2026.12.18(금)** |
 | 제출 방법 | 학술제 **통합 노션 워크스페이스**의 우리 팀 페이지에 정리·업데이트 |
 | 제출 형태 | 자유 (노션 작성, PDF 업로드, 외부 링크 등) |
@@ -60,16 +60,15 @@
 
 ## 🗓 일정
 
-| 주차 | 기간 | 단계 | 이번 주 끝 |
+| 주차 | 기간 | 목표 | 상태 |
 |---|---|---|---|
-| 1 | 10.26 – 11.01 | P0 준비 · P1 데이터 | 원본 데이터 전체 수집 |
-| 2 | 11.02 – 11.08 | P1 엔진 | 수식 한 줄 → 성적표 출력 |
-| 3 | 11.09 – 11.15 | P2 알파 ① | 알파 4개, 실험 로그 8줄 이상 |
-| 4 | 11.16 – 11.22 | P2 알파 ② | 상관 0.7 미만 알파 5개 이상 |
-| 5 | 11.23 – 11.29 | P2 검증 · P3 시작 | RQ2 비교 그래프 |
-| 6 | 11.30 – 12.06 | P3 ML · 동결 | **12.06 실험 동결** |
-| 7 | 12.07 – 12.13 | P4 정리 | 노션 초안 완성 |
-| 8 | 12.14 – 12.18 | P4 제출 | **12.18(금) 최종 제출** |
+| 2 | 11.02 – 11.08 | 착수 · 환경 설치 · 데이터 형식 확정 | ✅ |
+| 3 | 11.09 – 11.15 | 데이터 커밋 + 실데이터로 수식 한 줄 → 성적표 | ✅ |
+| 4 | 11.16 – 11.22 | vectorbt 교차 검증, 베이스라인, 알파 4개 이상, 실험 로그 8줄 이상 | 진행 중 |
+| 5 | 11.23 – 11.29 | 알파 5개 이상(상관 0.7 미만), 업종 중립화, walk-forward → RQ2 그래프 | |
+| 6 | 11.30 – 12.06 | LightGBM vs 동일가중(RQ3), 거래비용 민감도, **12.06 실험 동결·테스트 1회** | |
+| 7 | 12.07 – 12.13 | 노션 초안, 대시보드 배포, 코드·README 정리 | |
+| 8 | 12.14 – 12.18 | 가독성 점검 후 **12.18(금) 최종 제출** | |
 
 12.06 이후에는 새 실험을 하지 않습니다. 남은 2주는 정리와 제출에만 씁니다.
 
@@ -104,13 +103,27 @@ py -3.12 -m venv .venv
 
 ### 3. 라이브러리 설치
 ```bash
-pip install pandas numpy pyarrow pykrx finance-datareader \
-            matplotlib plotly jupyter pytest lightgbm scikit-learn
-python -c "import pandas, pykrx, lightgbm; print('ok')"
+pip install -r requirements.txt
+pytest -q
 ```
-`ok`가 나오면 끝. (`requirements.txt`가 생기면 `pip install -r requirements.txt`로 대체합니다.)
+테스트가 모두 `passed`면 끝입니다.
 
-### 폴더 구조 (예정)
+### 4. 실험 한 번 돌리기
+```python
+from src.backtest import report, _research_data
+from src.operators import rank, ts_delay
+
+close, ret, mask = _research_data()          # 2023-12-31까지만 읽음 (테스트 구간 자동 잠금)
+alpha = rank(-(close / ts_delay(close, 5) - 1))
+report(alpha, id="A1xx", formula="rank(-(close/ts_delay(close,5)-1))", owner="이름",
+       changed="직전 실험 대비 바꾼 것 하나", rebalance=1)
+```
+성적표가 출력되고 `experiments/log.csv`에 한 줄이 자동으로 추가됩니다. 실행 스크립트는 `experiments/`에 함께 올립니다(예: `experiments/reversal_signal.py`).
+
+- 베이스라인 성적표: `python -m src.baseline`
+- 데이터 처리·이상치 규칙: `docs/data_rules.md`
+
+### 폴더 구조
 ```
 SWIM/
 ├── data/
@@ -149,7 +162,7 @@ SWIM/
 - Sharpe가 3을 넘으면 기뻐하기 전에 **버그부터 의심**하세요 (`shift(1)` 누락, 수정주가, 테스트 구간 누출).
 
 ### 소통
-- 정기회의 주 1회 30분 _(요일·시간은 when2meet 결과로 확정)_
+- 정기회의 매주 목요일 30분 (변경 시 단톡 공지)
 - 회의 전날까지 팀 노션에 **한 일 / 막힌 것 / 다음 주 할 일** 3줄
 - **막히면 하루 안에 단톡방에 공유** — 에러 메시지 전체 + 실행한 코드. 데이터 → 엔진 → 알파 순서라 앞 단계가 막히면 모두가 기다립니다.
 
