@@ -119,3 +119,50 @@ def test_rebalance_lowers_turnover():
     _, _, daily = backtest(alpha, ret, mask, rebalance=1)
     _, _, weekly = backtest(alpha, ret, mask, rebalance=5)
     assert weekly.mean() < daily.mean()
+
+
+# ── 밴드(band) 옵션: 11/22 회의 결정 (월 1회 + 밴드 0.2) ──────────────
+
+def test_band_none_is_same_as_before():
+    # band를 쓰지 않으면 기존 결과와 완전히 같아야 한다
+    ret, mask = make(n_days=100)
+    alpha = ret.rank(axis=1)
+    a, wa, _ = backtest(alpha, ret, mask, rebalance=21)
+    b, wb, _ = backtest(alpha, ret, mask, rebalance=21, band=None)
+    assert np.allclose(a, b) and np.allclose(wa, wb)
+
+
+def test_band_keeps_market_neutral_and_gross_one():
+    # 밴드 때문에 일부 종목만 거래해도 산 금액 = 판 금액, 총 투자 금액 1이 유지돼야 한다
+    ret, mask = make(n_days=200, n_stocks=50)
+    _, w, _ = backtest(ret.rolling(5).mean().rank(axis=1), ret, mask, rebalance=21, band=0.2)
+    live = w.abs().sum(axis=1) > 0
+    assert np.allclose(w[live].sum(axis=1), 0)
+    assert np.allclose(w[live].abs().sum(axis=1), 1)
+
+
+def test_band_lowers_turnover():
+    ret, mask = make(n_days=300, n_stocks=50)
+    alpha = ret.rolling(5).mean().rank(axis=1)
+    _, _, plain = backtest(alpha, ret, mask, rebalance=21)
+    _, _, banded = backtest(alpha, ret, mask, rebalance=21, band=0.2)
+    assert banded.mean() < plain.mean()
+
+
+def test_band_trades_only_big_rank_moves():
+    # 종목 10개, band=0.2 → 순위가 2등 이상 바뀐 종목만 거래
+    idx = pd.bdate_range("2020-01-01", periods=2)
+    cols = [f"{i:06d}" for i in range(10)]
+    ret = pd.DataFrame(0.0, idx, cols)
+    mask = pd.DataFrame(True, idx, cols)
+    alpha = pd.DataFrame([list(range(10)), list(range(10))], idx, cols, dtype=float)
+    alpha.iloc[1, 0], alpha.iloc[1, 1] = 1, 0          # 0번·1번 종목 순위가 1등씩만 바뀜 → 거래 안 함
+    _, w, _ = backtest(alpha, ret, mask, rebalance=1, band=0.2)
+    assert np.allclose(w.iloc[1], w.iloc[0])
+
+
+def test_band_exits_masked_stock_immediately():
+    ret, mask = make(n_days=60)
+    mask.iloc[30:, 0] = False
+    _, w, _ = backtest(ret.rank(axis=1), ret, mask, rebalance=21, band=0.2)
+    assert (w.iloc[30:, 0] == 0).all()
