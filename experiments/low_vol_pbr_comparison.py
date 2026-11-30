@@ -1,9 +1,9 @@
 """
-저변동성 후보와 채택한 저PBR(A207)의 비용 차감 일병 수익률 비교
+저변동성 실험과 저PBR(A207)의 비용 차감 일별 수익률 비교
 
-실행: python -m experiments. low_vol_pbr_comparison
--- log는 새 실험 ID만 experiemnts/log.csv에 기록
--- returns는 2023년까지의 A207, A220 일별 수익률을 지정한 CSV에 저장
+실행: python -m experiments.low_vol_pbr_comparison
+--log는 새 실험 ID만 experiments/log.csv에 기록
+--returns는 2023년까지의 A207, A220 일별 수익률을 지정한 CSV에 저장
 """
 
 import argparse
@@ -15,9 +15,10 @@ import pandas as pd
 from src import config
 from src.backtest import report
 from src.operators import rank, ts_mean, ts_std
+from src.validation import walk_forward
 
 
-CANDIDATE_ID = "A220"
+COMPARISON_ID = "A220"
 SETTINGS = {"cost": config.COST, "rebalance": 21, "band": 0.2}
 
 
@@ -54,10 +55,16 @@ def run():
         valid = slice(*config.VALID)
         train_corr = daily_returns.loc[train].corr(reference.loc[train])
         valid_corr = daily_returns.loc[valid].corr(reference.loc[valid])
-        result["adopted"] = "후보" if experiment_id == CANDIDATE_ID else "비교용"
+        result["adopted"] = "보류" if experiment_id == COMPARISON_ID else "비교용"
         result["note"] = f"A207과 일별 순수익률 Pearson 상관 학습 {train_corr:.6f} / 검증 {valid_corr:.6f}"
-        if experiment_id == CANDIDATE_ID:
-            result["note"] += ". 검증 상관 기준 충족, 학습 Sharpe 음수로 추가 검토"
+        if experiment_id == COMPARISON_ID:
+            windows, summary, _ = walk_forward(score, **SETTINGS)
+            positive_windows = (windows["test_sharpe"] > 0).sum()
+            result["note"] += (
+                ". 검증 결과로 고른 탐색 설정. 워크포워드 연결 Sharpe "
+                f"{summary['oos_sharpe']:+.2f}, 연환산 수익률 {summary['oos_annual_return']:+.1%}, "
+                f"양수 창 {positive_windows}/{summary['windows']}"
+            )
         results.append(result)
         print(f"[{experiment_id}] 학습 Sharpe {result['train_sharpe']:+.3f} | "
               f"검증 Sharpe {result['valid_sharpe']:+.3f} | 검증 상관 {valid_corr:.6f}")
@@ -77,15 +84,15 @@ def run():
                  f"neutralize(rank(-ts_std(ret,60)),A207,{strength})",
                  f"A211에서 저PBR 점수의 선형 성분을 {strength:.0%} 제거")
 
-    evaluate(CANDIDATE_ID, remove_pbr_exposure(ts_mean(score, 20), pbr_score, 0.85),
+    evaluate(COMPARISON_ID, remove_pbr_exposure(ts_mean(score, 20), pbr_score, 0.85),
              "neutralize(ts_mean(rank(-ts_std(ret,60)),20),A207,0.85)",
              "A219에서 저PBR 성분을 제거하기 전에 저변동성 점수를 20거래일 평균")
     evaluate("A221", ts_mean(remove_pbr_exposure(score, pbr_score, 0.85), 20),
              "ts_mean(neutralize(rank(-ts_std(ret,60)),A207,0.85),20)",
              "A220의 계산 순서를 바꿔 저PBR 성분을 먼저 제거한 뒤 20거래일 평균")
 
-    candidate = next(result["daily_returns"] for result in results if result["id"] == CANDIDATE_ID)
-    return results, pd.DataFrame({"A207": reference, CANDIDATE_ID: candidate})
+    comparison = next(result["daily_returns"] for result in results if result["id"] == COMPARISON_ID)
+    return results, pd.DataFrame({"A207": reference, COMPARISON_ID: comparison})
 
 
 def append_new_results(results):
