@@ -34,7 +34,7 @@ def make_windows(start=START, end=config.RESEARCH_END,
     train_start = pd.Timestamp(start)
     while True:
         test_start = train_start + pd.DateOffset(years=train_years)
-        test_end = test_start + pd.DateOffset(months=test_months) - pd.Timedelta(days=1)
+        test_end = test_start + pd.DateOffset(months=test_months) - pd.Timedelta(1, "D")
         if test_end > end:
             break
         windows.append({"train_start": train_start, "test_start": test_start, "test_end": test_end})
@@ -43,7 +43,7 @@ def make_windows(start=START, end=config.RESEARCH_END,
 
 
 def _window_scores(net: pd.Series, to: pd.Series, win: dict) -> dict:
-    train = net.loc[win["train_start"]:win["test_start"] - pd.Timedelta(days=1)]
+    train = net.loc[win["train_start"]:win["test_start"] - pd.Timedelta(1, "D")]
     test = net.loc[win["test_start"]:win["test_end"]]
     return {
         "train_sharpe": metrics.sharpe(train),
