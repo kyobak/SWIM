@@ -6,7 +6,8 @@
 선정 규칙 (결과를 보기 전에 정한 규칙, 학습 구간 2015~2021만 사용)
 1. 후보: 팀이 기록한 장기 신호를 같은 조건(월 1회 · band 0.2 · 비용 0.20%)으로 다시 계산한다.
 2. 정보량: 학습 구간 21일 Rank IC(오늘 점수 순위 vs 다음 21거래일 수익률 순위)의
-   절댓값이 큰 순서로 줄 세운다. 월 1회 리밸런싱이므로 '다음 날'이 아니라 '다음 한 달'을 맞히는지 본다.
+   절댓값이 큰 순서로 줄 세운다. 정답 기간(21거래일)까지 학습 구간 안에 있는 날짜만 쓴다.
+   월 1회 리밸런싱이므로 '다음 날'이 아니라 '다음 한 달'을 맞히는지 본다.
    (LightGBM은 방향을 스스로 배우므로, 단독 성과의 부호보다 '예측 정보가 있는가'를 본다)
 3. 다양성: 이미 고른 알파들과 학습 구간 하루 수익률 상관의 절댓값이 0.7 미만일 때만 추가한다.
 4. 최대 5개까지 고른다.
@@ -50,16 +51,34 @@ def candidates() -> dict:
 
 
 def ic_forward(alpha, fwd, mask) -> pd.Series:
-    """날짜별 Rank IC: 오늘 알파 순위와 '다음 HORIZON일' 수익률 순위의 상관."""
-    a = alpha.reindex_like(mask).where(mask).rank(axis=1)
-    r = fwd.where(mask).rank(axis=1)
+    """날짜별 Rank IC: 오늘 알파 순위와 '다음 HORIZON일' 수익률 순위의 상관.
+
+    알파와 미래 수익률이 '둘 다 있는' 종목만 먼저 고른 뒤 순위를 매긴다.
+    (한쪽만 있는 종목이 순위에 끼면 다른 쪽 순위가 어긋나기 때문)
+    """
+    alpha = alpha.reindex_like(mask)
+    valid = mask & alpha.notna() & fwd.notna()
+    a = alpha.where(valid).rank(axis=1)
+    r = fwd.where(valid).rank(axis=1)
     return a.corrwith(r, axis=1).dropna()
+
+
+def train_ic_dates(index: pd.DatetimeIndex, horizon=HORIZON) -> pd.DatetimeIndex:
+    """학습 구간 IC에 쓸 날짜: 신호 날짜와 '정답 종료일'(horizon 거래일 뒤)이 모두 학습 구간 안.
+
+    2021년 말 신호의 정답에 2022년(검증 구간) 수익률이 섞이지 않게 한다.
+    """
+    label_end = pd.Series(index, index=index).shift(-horizon)
+    start, end = pd.Timestamp(config.TRAIN[0]), pd.Timestamp(config.TRAIN[1])
+    ok = (index >= start) & (index <= end) & (label_end <= end).to_numpy()
+    return index[ok]
 
 
 def evaluate(alphas: dict):
     """알파별 하루 수익률(비용 후)과 요약 표를 만든다."""
     _, ret, mask = _research_data()
     fwd = make_forward_target(ret, HORIZON)
+    train_dates = train_ic_dates(ret.index)
     daily, rows = {}, []
     for name, alpha in alphas.items():
         net, _, to = backtest(alpha, ret, mask, **SETTINGS)
@@ -68,7 +87,7 @@ def evaluate(alphas: dict):
         daily[name] = net
         rows.append({
             "alpha": name,
-            "train_ic21": float(ic.loc[config.TRAIN[0]:config.TRAIN[1]].mean()),
+            "train_ic21": float(ic.reindex(train_dates).mean()),
             "train_sharpe": metrics.sharpe(net.loc[config.TRAIN[0]:config.TRAIN[1]]),
             "valid_sharpe": metrics.sharpe(net.loc[config.VALID[0]:config.VALID[1]]),
             "wf_sharpe": wf["oos_sharpe"],
