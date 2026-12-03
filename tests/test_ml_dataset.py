@@ -129,3 +129,77 @@ def test_invalid_horizon_is_rejected(horizon):
 
     with pytest.raises(ValueError):
         make_forward_target(returns, horizon)
+
+
+def test_exclude_affects_only_future_window_and_same_ticker():
+    dates = pd.date_range("2020-01-01", periods=6)
+    returns = pd.DataFrame(
+        {"A": [0.01] * 6, "B": [0.02] * 6},
+        index=dates,
+    )
+    original = returns.copy(deep=True)
+    exclusions = [
+        ("A", "2020-01-03", "2020-01-03", "테스트 제외일")
+    ]
+
+    target = make_forward_target(
+        returns, 2, exclude=exclusions
+    )
+
+    # 1/1과 1/2의 향후 2일 정답에는 A의 1/3 수익률이 포함된다.
+    assert pd.isna(target.loc["2020-01-01", "A"])
+    assert pd.isna(target.loc["2020-01-02", "A"])
+
+    # 1/3 신호의 정답은 1/4·1/5이므로 제외일을 포함하지 않는다.
+    assert target.loc["2020-01-03", "A"] == pytest.approx(
+        1.01 ** 2 - 1
+    )
+
+    # A의 제외일 때문에 B까지 제외하면 안 된다.
+    assert target.loc["2020-01-01", "B"] == pytest.approx(
+        1.02 ** 2 - 1
+    )
+
+    # 입력으로 받은 원본 수익률은 바뀌지 않는다.
+    pd.testing.assert_frame_equal(returns, original)
+
+
+def test_exclude_period_covers_all_dates_in_interval():
+    dates = pd.date_range("2020-01-01", periods=6)
+    returns = pd.DataFrame({"A": [0.01] * 6}, index=dates)
+    exclusions = [
+        ("A", "2020-01-03", "2020-01-04", "테스트 제외 기간")
+    ]
+
+    target = make_forward_target(
+        returns, 1, exclude=exclusions
+    )
+
+    assert pd.isna(target.loc["2020-01-02", "A"])
+    assert pd.isna(target.loc["2020-01-03", "A"])
+    assert target.loc["2020-01-04", "A"] == pytest.approx(0.01)
+
+
+def test_dataset_split_removes_excluded_labels():
+    dates = pd.date_range("2020-01-01", periods=6)
+    returns = pd.DataFrame({"A": [0.01] * 6}, index=dates)
+    score = pd.DataFrame({"A": [1.0] * 6}, index=dates)
+    mask = pd.DataFrame(True, index=dates, columns=["A"])
+
+    frame = build_dataset(
+        alphas={"example": score},
+        returns=returns,
+        mask=mask,
+        horizon=2,
+        research_end="2023-12-31",
+        exclude=[
+            ("A", "2020-01-03", "2020-01-03", "테스트 제외일")
+        ],
+    )
+    usable = split_period(frame, "2020-01-01", "2020-01-06")
+
+    # 1/1·1/2는 제외일 포함, 1/5·1/6은 미래 정답 부족.
+    assert usable["date"].tolist() == [
+        pd.Timestamp("2020-01-03"),
+        pd.Timestamp("2020-01-04"),
+    ]
