@@ -1,0 +1,49 @@
+{
+  "period": [
+    "2024-01-01",
+    "2026-09-30"
+  ],
+  "strategy": {
+    "sharpe": -0.351,
+    "annual_return": -0.0232,
+    "mdd": -0.1246,
+    "days": 668
+  },
+  "turnover": 0.0491,
+  "baselines": {
+    "KOSPI 보유": {
+      "sharpe": 1.162,
+      "annual_return": 0.4288,
+      "mdd": -0.3863,
+      "days": 668
+    },
+    "동일가중(롱온리)": {
+      "sharpe": 0.816,
+      "annual_return": 0.2121,
+      "mdd": -0.3336,
+      "days": 668
+    }
+  },
+  "short_ban_part": {
+    "sharpe": 0.172,
+    "annual_return": 0.0086,
+    "mdd": -0.045,
+    "days": 301
+  },
+  "after_ban_part": {
+    "sharpe": -0.762,
+    "annual_return": -0.0486,
+    "mdd": -0.1151,
+    "days": 367
+  },
+  "frozen": {
+    "strategy": "equal_weight_combo",
+    "rebalance": 21,
+    "band": 0.2,
+    "cost": 0.002,
+    "decided": "2026-12-03 회의 기준 적용 (LightGBM이 검증에서 동일가중 미달, PR #28)"
+  },
+  "commit": "32fa8334b9f673ec2c87401d4a81c94f28163320",
+  "run_at": "2026-12-05T20:50:19",
+  "mode": "TEST (최종 1회)"
+}
