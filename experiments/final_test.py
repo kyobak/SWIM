@@ -66,7 +66,8 @@ STRATEGIES = {
 }
 
 # ── 12/5 회의 후 채운다 ─────────────────────────────────────
-FROZEN = None
+FROZEN = {"strategy": "equal_weight_combo", "rebalance": 21, "band": 0.2, "cost": 0.0020,
+          "decided": "2026-12-03 회의 기준 적용 (LightGBM이 검증에서 동일가중 미달, PR #28)"}
 # 예) FROZEN = {"strategy": "equal_weight_combo", "rebalance": 21, "band": 0.2, "cost": 0.0020,
 #              "decided": "2026-12-05 회의"}
 
