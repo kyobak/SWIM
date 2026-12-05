@@ -17,10 +17,13 @@ RESERVED = {"date", "ticker", "target_return", "label_end"}
 def make_forward_target(
     returns: pd.DataFrame,
     horizon: int,
+    *,
+    exclude=(),
 ) -> pd.DataFrame:
     """t+1부터 t+horizon까지의 복리수익률을 만든다.
 
-    필요한 미래 수익률 중 하나라도 결측이면 정답도 결측이다.
+    필요한 미래 수익률 중 하나라도 결측이거나
+    EXCLUDE 대상이면 정답도 결측이다.
     """
     if (
         isinstance(horizon, bool)
@@ -30,6 +33,18 @@ def make_forward_target(
         raise ValueError("horizon은 1 이상의 정수여야 합니다.")
 
     clean = returns.replace([np.inf, -np.inf], np.nan)
+
+    # 원본을 바꾸지 않고 정답 계산용 사본에서만 제외한다.
+    for ticker, start, end, _reason in exclude:
+        if ticker not in clean.columns:
+            continue
+
+        excluded_dates = (
+            (clean.index >= pd.Timestamp(start))
+            & (clean.index <= pd.Timestamp(end))
+        )
+        clean.loc[excluded_dates, ticker] = np.nan
+
     target = pd.DataFrame(
         1.0, index=clean.index, columns=clean.columns
     )
@@ -47,6 +62,7 @@ def build_dataset(
     mask: pd.DataFrame,
     horizon: int,
     research_end: str,
+    exclude=(),
 ) -> pd.DataFrame:
     """날짜×종목별 알파들을 날짜·종목당 한 행으로 합친다."""
     if not alphas:
@@ -83,7 +99,9 @@ def build_dataset(
     if not all(pd.api.types.is_bool_dtype(dtype) for dtype in mask.dtypes):
         raise ValueError("mask는 True/False 표여야 합니다.")
 
-    target = make_forward_target(returns, horizon)
+    target = make_forward_target(
+        returns, horizon, exclude=exclude
+    )
     label_end = pd.Series(
         returns.index, index=returns.index
     ).shift(-horizon)

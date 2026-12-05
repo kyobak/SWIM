@@ -27,3 +27,6 @@ Thumbs.db
 .venv311/
 .venv/
 .venv312/
+
+# 코드로 재생성하는 ML 입력 데이터
+data/ml/
