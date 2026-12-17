@@ -1,0 +1,4 @@
+﻿strategy,ic21,valid_sharpe,valid_annual_return,valid_mdd,valid_turnover
+동일가중 결합,0.0188,-0.3762,-0.0224,-0.0859,0.0463
+LightGBM (원수익률 정답),-0.0103,-1.2601,-0.0478,-0.1104,0.0361
+LightGBM (순위 정답),0.0626,-0.6337,-0.041,-0.1668,0.0321
