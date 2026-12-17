@@ -67,3 +67,89 @@ def test_corr_heatmap_returns_symmetric_table():
     assert corr.shape == (4, 4)
     assert np.allclose(corr.values, corr.values.T)
     plt.close(fig)
+
+
+def test_split_vs_wf_draws_two_lines():
+    table = pd.DataFrame({"n": [1, 2, 3], "split_best": [-0.1, 0.2, 0.4], "wf_best": [-0.1, -0.2, -0.1],
+                          "wf_p10": [-0.5, -0.4, -0.3], "wf_p90": [0.3, 0.1, 0.1]})
+    fig, ax = plots.plot_split_vs_wf(table)
+    assert len(ax.get_lines()) >= 2              # 단순 분할 · walk-forward (+ 0 기준선)
+    plt.close(fig)
+
+
+def test_window_compare_bars_per_method_and_window():
+    idx = pd.to_datetime(["2018-02-01", "2018-08-01", "2019-02-01"])
+    table = pd.DataFrame({"test_start": idx, "test_sharpe": [0.5, -0.3, 1.0]})
+    other = table.assign(test_sharpe=[0.2, 0.1, -0.4])
+    results = {"동일가중": (table, {"oos_sharpe": 0.1}), "LightGBM": (other, {"oos_sharpe": 0.2})}
+    fig, ax = plots.plot_window_compare(results)
+    assert len(ax.patches) == 6                  # 방법 2개 × 창 3개
+    plt.close(fig)
+
+
+def test_cost_sensitivity_one_line_per_strategy():
+    table = pd.DataFrame({"A": [0.5, 0.2, -0.1], "B": [0.3, 0.1, 0.0]}, index=[0.0, 0.001, 0.002])
+    fig, ax = plots.plot_cost_sensitivity(table)
+    assert len([l for l in ax.get_lines() if len(l.get_xdata()) == 3]) == 2
+    plt.close(fig)
+
+
+def test_sharpe_bars_adds_walk_forward_bar():
+    log = fake_log().drop_duplicates(subset="id", keep="last").assign(wf_sharpe=[0.1, -0.1, 0.0])
+    fig, ax = plots.plot_sharpe_bars(log)
+    assert len(ax.patches) == 9                  # 실험 3개 × (학습, 검증, walk-forward)
+    plt.close(fig)
+
+
+def test_band_sensitivity_two_panels():
+    idx = [0, 0.1, 0.2, 0.3]
+    sharpe = pd.DataFrame({"A": [0.1, 0.2, 0.3, 0.2], "B": [-0.1, 0.0, 0.1, 0.0]}, index=idx)
+    fig, axes = plots.plot_band_sensitivity(sharpe, sharpe.abs() / 10)
+    assert len(axes) == 2
+    plt.close(fig)
+
+
+def test_selection_bias_two_panels_share_y():
+    t = pd.DataFrame({"n": [1, 2, 3], "picked": [0.0, 0.5, 0.8], "after": [0.0, -0.1, 0.0]})
+    fig, axes = plots.plot_selection_bias(t, t)
+    assert len(axes) == 2 and axes[0].get_ylim() == axes[1].get_ylim()
+    plt.close(fig)
+
+
+def test_prediction_check_two_methods_share_y():
+    table = pd.DataFrame({"method": ["단순 분할"] * 2 + ["walk-forward"] * 2, "n": [3, 5, 3, 5],
+                          "reported": [0.8, 1.0, -0.1, 0.0], "realized": [-0.2, -0.3, 0.0, -0.1]})
+    fig, axes = plots.plot_prediction_check(table)
+    assert len(axes) == 2 and axes[0].get_ylim() == axes[1].get_ylim()
+    assert len(axes[0].patches) == 4             # 후보 수 2개 × (보고, 실제)
+    plt.close(fig)
+
+
+def test_test_summary_reads_result_dict():
+    s = {"sharpe": -0.3, "annual_return": -0.02, "mdd": -0.1, "days": 10}
+    result = {"strategy": s, "baselines": {"KOSPI 보유": dict(s, annual_return=0.4), "동일가중(롱온리)": s},
+              "short_ban_part": s, "after_ban_part": s}
+    fig, axes = plots.plot_test_summary(result)
+    assert len(axes[0].patches) == 3 and len(axes[1].patches) == 2
+    plt.close(fig)
+
+
+def test_importance_one_bar_group_per_model():
+    share = pd.DataFrame({"m1": [0.6, 0.4], "m2": [0.5, 0.5]}, index=["A", "B"])
+    fig, ax = plots.plot_importance(share)
+    assert len(ax.patches) == 4
+    plt.close(fig)
+
+
+def test_forecast_gap_adds_average_group():
+    table = pd.DataFrame({
+        "method": ["단순 분할"] * 2 + ["워크포워드"] * 2,
+        "year": [2021, 2022, 2021, 2022],
+        "reported": [1.0, 0.5, 0.0, 0.1],
+        "realized": [-0.2, -0.1, -0.2, -0.1],
+    })
+    fig, axes = plots.plot_forecast_gap(table)
+    assert len(axes) == 2
+    labels = [t.get_text() for t in axes[0].get_xticklabels()]
+    assert labels == ["2021년", "2022년", "평균"]
+    assert axes[0].get_ylim() == axes[1].get_ylim()

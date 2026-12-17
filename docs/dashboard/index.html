@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWIM · 결과 대시보드</title><style>
+/* 노션 디자인(DESIGN-notion.md): 따뜻한 회색 바탕 · 흰 카드 · 옅은 선 · 검은 글씨 · 노션 파랑 하나 */
+:root{--blue:#0075de;--ink:#000;--ink2:#31302e;--muted:#615d59;--faint:#a39e98;--line:#e6e6e6;--soft:#f6f5f4;--white:#fff}
+body{font-family:Inter,'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',-apple-system,system-ui,sans-serif;
+     margin:0;background:var(--soft);color:var(--ink2);line-height:1.5;font-size:16px}
+header,main{max-width:1080px;margin:auto;padding:0 24px}
+header{padding-top:48px;padding-bottom:8px}
+h1{font-size:40px;line-height:1.1;letter-spacing:-1px;font-weight:700;color:var(--ink);margin:0 0 8px}
+h2{font-size:26px;line-height:1.23;letter-spacing:-.625px;font-weight:700;color:var(--ink);margin:56px 0 12px}
+.sub{font-size:20px;font-weight:600;letter-spacing:-.125px;color:var(--ink2);margin:0 0 8px}
+.note{color:var(--muted);font-size:14px;margin:4px 0}
+.eyebrow{display:inline-block;background:var(--white);color:var(--blue);font-size:12px;font-weight:600;
+         border-radius:9999px;padding:4px 10px;border:1px solid var(--line);margin-bottom:12px}
+nav{margin:20px 0 4px}nav a{display:inline-block;margin:0 8px 8px 0;padding:4px 14px;border-radius:8px;
+    border:1px solid var(--line);background:var(--white);color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+nav a:hover{color:var(--blue)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:24px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:24px}
+.card b{display:block;font-size:12px;font-weight:600;color:var(--blue);margin-bottom:6px}
+.card span{font-size:20px;font-weight:600;letter-spacing:-.125px;color:var(--ink)}
+figure{margin:16px 0;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:16px}
+figure img{width:100%;display:block}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+table{border-collapse:collapse;font-size:15px;width:100%;background:var(--white)}
+th{background:var(--soft);font-size:12px;font-weight:600;letter-spacing:.125px;color:var(--ink2);position:sticky;top:0}
+th,td{border-bottom:1px solid var(--line);padding:12px 16px;text-align:right}
+td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}td:nth-child(-n+2){white-space:nowrap}
+.neg{color:#dd5b00}.pos{color:var(--blue)}
+.wrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+footer{background:var(--soft);color:var(--ink2);font-size:14px;text-align:center;padding:32px;margin-top:48px;border-top:1px solid var(--line)}
+</style></head><body>
+<header>
+<span class="eyebrow">제1회 소프트웨어융합대학 학술제 · 인공지능·데이터 분석</span>
+<h1>SWIM · 결과 대시보드</h1>
+<p class="sub">한국 주식시장에서 수식형 알파의 표본 외 유효성 검증 및 머신러닝 기반 결합</p>
+<p class="note">연구 구간 2015~2023 (학습 2015~2021 · 검증 2022~2023) · 테스트 2024.1~2026.9 (단 한 번 실행) · 롱숏 시장중립 · 월 1회 리밸런싱 · 밴드 0.2 · 거래비용 0.20% · 연구 구간 그래프는 우선주 제외 전 데이터</p>
+<nav><a href="#ch6">보고서 6장 그래프</a><a href="#appendix">부록 그래프</a><a href="#tables">표</a><a href="#log">실험 기록</a></nav>
+<div class="cards">
+<div class="card"><b>RQ1</b><span>수식형 알파는 거래비용을 빼고도 통하는가?</span></div>
+<div class="card"><b>RQ2</b><span>검증 방식에 따라 좋은 알파의 판단이 달라지는가?</span></div>
+<div class="card"><b>RQ3</b><span>머신러닝 결합은 단순 평균보다 나은가?</span></div>
+</div>
+</header>
+<main>
+<h2 id="ch6">보고서 6장 그래프</h2><figure><img src="figures/cumulative.png" alt="① 누적 수익: LightGBM 입력 알파 5개와 최종 전략(굵은 선). 회색 점선은 KOSPI 보유와 투자 대상 종목 동일가중 보유 기준선 (6-2)"><figcaption>① 누적 수익: LightGBM 입력 알파 5개와 최종 전략(굵은 선). 회색 점선은 KOSPI 보유와 투자 대상 종목 동일가중 보유 기준선 (6-2)</figcaption></figure><figure><img src="figures/wf_reason.png" alt="왜 워크포워드인가: 2021·2022·2023년을 &#x27;미래&#x27;로 두고 1등을 고를 때 말한 성적과 실제 성적 (6-3)"><figcaption>왜 워크포워드인가: 2021·2022·2023년을 &#x27;미래&#x27;로 두고 1등을 고를 때 말한 성적과 실제 성적 (6-3)</figcaption></figure><figure><img src="figures/sharpe_bars.png" alt="② 알파별 학습 · 검증 · 워크포워드 Sharpe, 모두 같은 조건으로 계산 (6-4)"><figcaption>② 알파별 학습 · 검증 · 워크포워드 Sharpe, 모두 같은 조건으로 계산 (6-4)</figcaption></figure><figure><img src="figures/selection_bias.png" alt="⑧ 선택 편향: 후보가 많을수록 1등의 성적이 부풀어 보인다. 왼쪽 단순 분할, 오른쪽 워크포워드 (6-5)"><figcaption>⑧ 선택 편향: 후보가 많을수록 1등의 성적이 부풀어 보인다. 왼쪽 단순 분할, 오른쪽 워크포워드 (6-5)</figcaption></figure><figure><img src="figures/cost_sensitivity.png" alt="⑤ 거래비용 민감도: 비용 가정을 바꿨을 때 워크포워드 연수익률. 범례 숫자는 비용 0.20%일 때 Sharpe·t값 (6-6)"><figcaption>⑤ 거래비용 민감도: 비용 가정을 바꿨을 때 워크포워드 연수익률. 범례 숫자는 비용 0.20%일 때 Sharpe·t값 (6-6)</figcaption></figure><figure><img src="figures/band_sensitivity.png" alt="⑥ 밴드 민감도: 밴드를 바꿨을 때 워크포워드 연수익률(왼쪽)과 회전율(오른쪽) (6-6)"><figcaption>⑥ 밴드 민감도: 밴드를 바꿨을 때 워크포워드 연수익률(왼쪽)과 회전율(오른쪽) (6-6)</figcaption></figure>
+<h2 id="appendix">부록 그래프</h2><figure><img src="figures/rq2_3_monthly_band.png" alt="③ 후보 수별 단순 분할 vs 워크포워드 (월 1회 + 밴드 0.2)"><figcaption>③ 후보 수별 단순 분할 vs 워크포워드 (월 1회 + 밴드 0.2)</figcaption></figure><figure><img src="figures/rq2_1_monthly.png" alt="③ 같은 비교 — 월 1회 리밸런싱만"><figcaption>③ 같은 비교 — 월 1회 리밸런싱만</figcaption></figure><figure><img src="figures/rq2_2_band.png" alt="③ 같은 비교 — 밴드 0.2만 (매일 확인)"><figcaption>③ 같은 비교 — 밴드 0.2만 (매일 확인)</figcaption></figure><figure><img src="figures/corr_heatmap_candidates.png" alt="⑦ 후보 10개(PR #26)의 수익 상관. ★ = 선정된 5개, 굵은 테두리 = |상관| ≥ 0.7"><figcaption>⑦ 후보 10개(PR #26)의 수익 상관. ★ = 선정된 5개, 굵은 테두리 = |상관| ≥ 0.7</figcaption></figure><figure><img src="figures/rq3_compare.png" alt="④ 검증 구간(2022~2023)에서 동일가중 결합과 LightGBM 두 모델의 누적 수익 (5-3)"><figcaption>④ 검증 구간(2022~2023)에서 동일가중 결합과 LightGBM 두 모델의 누적 수익 (5-3)</figcaption></figure><figure><img src="figures/rq3_importance.png" alt="④-2 LightGBM이 많이 기댄 입력 알파 (5-3)"><figcaption>④-2 LightGBM이 많이 기댄 입력 알파 (5-3)</figcaption></figure><figure><img src="figures/final_test.png" alt="⑩ 최종 테스트(2024.1~2026.9, 단 한 번): 최종 전략과 기준선, 공매도 금지 기간 전후 (5-4, 5-5)"><figcaption>⑩ 최종 테스트(2024.1~2026.9, 단 한 번): 최종 전략과 기준선, 공매도 금지 기간 전후 (5-4, 5-5)</figcaption></figure>
+<h2 id="tables">표</h2>
+<p class="note">RQ3 · 검증 구간(2022~2023) 결합 방법 비교</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>strategy</th>
+      <th>ic21</th>
+      <th>valid_sharpe</th>
+      <th>valid_annual_return</th>
+      <th>valid_mdd</th>
+      <th>valid_turnover</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>동일가중 결합</td>
+      <td>0.019</td>
+      <td>-0.376</td>
+      <td>-0.022</td>
+      <td>-0.086</td>
+      <td>0.046</td>
+    </tr>
+    <tr>
+      <td>LightGBM (원수익률 정답)</td>
+      <td>-0.010</td>
+      <td>-1.260</td>
+      <td>-0.048</td>
+      <td>-0.110</td>
+      <td>0.036</td>
+    </tr>
+    <tr>
+      <td>LightGBM (순위 정답)</td>
+      <td>0.063</td>
+      <td>-0.634</td>
+      <td>-0.041</td>
+      <td>-0.167</td>
+      <td>0.032</td>
+    </tr>
+  </tbody>
+</table>
+<p class="note">손익분기 비용: 이보다 비싸면 워크포워드 시험 구간의 평균 수익이 마이너스가 된다.</p>
+<table><tr><th>전략</th><th>손익분기 비용</th></tr><tr><td>A213 저변동성 252일</td><td>없음 (비용 0에서도 마이너스)</td></tr><tr><td>A104 수익률·거래량 상관</td><td>없음 (비용 0에서도 마이너스)</td></tr><tr><td>A302 모멘텀 12-1</td><td>0.342%</td></tr><tr><td>A304 업종 중립 5일 반전</td><td>0.294%</td></tr><tr><td>A102 거래량·가격 괴리</td><td>0.095%</td></tr><tr><td>최종 전략: 5개 동일가중 결합</td><td>0.091%</td></tr></table>
+<h2 id="log">실험 기록 (비용 0.20% 실험)</h2>
+<p class="note">experiments/log.csv에서 자동으로 읽습니다. 워크포워드 칸은 결과 파일을 저장한 실험만 채워집니다.</p>
+<div class="wrap"><table><tr><th>ID</th><th>담당</th><th>수식</th><th>학습 Sharpe</th><th>검증 Sharpe</th><th>워크포워드 Sharpe</th><th>플러스 창</th><th>회전율</th></tr><tr><td>A103</td><td>박지수</td><td>ts_corr(close/ts_delay(close,1)-1,volume/ts_mean(volume,20),60)</td><td><span class="neg">-0.60</span></td><td><span class="neg">-1.24</span></td><td><span class="neg">-0.66</span></td><td>18%</td><td>0.036</td></tr><tr><td>A104</td><td>박지수</td><td>ts_corr(close/ts_delay(close,1)-1,volume/ts_mean(volume,20),60)</td><td><span class="neg">-0.60</span></td><td><span class="neg">-1.07</span></td><td><span class="neg">-0.60</span></td><td>18%</td><td>0.029</td></tr><tr><td>A105</td><td>박지수</td><td>ts_corr(close/ts_delay(close,1)-1,volume/ts_mean(volume,20),60)</td><td><span class="neg">-0.60</span></td><td><span class="neg">-1.07</span></td><td><span class="neg">-0.60</span></td><td>18%</td><td>0.029</td></tr><tr><td>A106</td><td>박지수</td><td>group_neutralize(ts_corr(close/ts_delay(close,1)-1,volume/ts_mean(volume,20),60),sector)</td><td><span class="neg">-0.82</span></td><td><span class="neg">-0.85</span></td><td><span class="neg">-0.92</span></td><td>9%</td><td>0.030</td></tr><tr><td>A204</td><td>김용태</td><td>rank(-positive_pbr)</td><td><span class="pos">+0.03</span></td><td><span class="pos">+0.34</span></td><td>—</td><td>—</td><td>0.025</td></tr><tr><td>A205</td><td>김용태</td><td>ts_mean(rank(-positive_pbr),20)</td><td><span class="neg">-0.00</span></td><td><span class="pos">+0.36</span></td><td>—</td><td>—</td><td>0.010</td></tr><tr><td>A206</td><td>김용태</td><td>rank(-positive_pbr)</td><td><span class="pos">+0.01</span></td><td><span class="pos">+0.35</span></td><td>—</td><td>—</td><td>0.006</td></tr><tr><td>A207</td><td>김용태</td><td>ts_mean(rank(-positive_pbr),20)</td><td><span class="pos">+0.02</span></td><td><span class="pos">+0.37</span></td><td>—</td><td>—</td><td>0.006</td></tr><tr><td>A208</td><td>김용태</td><td>rank(-positive_pbr)</td><td><span class="pos">+0.05</span></td><td><span class="pos">+0.36</span></td><td>—</td><td>—</td><td>0.009</td></tr><tr><td>A209</td><td>김용태</td><td>ts_mean(rank(-positive_pbr),20)</td><td><span class="pos">+0.02</span></td><td><span class="pos">+0.43</span></td><td>—</td><td>—</td><td>0.008</td></tr><tr><td>A210</td><td>김용태</td><td>rank(-ts_std(ret,20))</td><td><span class="neg">-0.36</span></td><td><span class="neg">-0.19</span></td><td>—</td><td>—</td><td>0.033</td></tr><tr><td>A211</td><td>김용태</td><td>rank(-ts_std(ret,60))</td><td><span class="neg">-0.24</span></td><td><span class="pos">+0.19</span></td><td>—</td><td>—</td><td>0.015</td></tr><tr><td>A212</td><td>김용태</td><td>rank(-ts_std(ret,120))</td><td><span class="neg">-0.10</span></td><td><span class="pos">+0.10</span></td><td>—</td><td>—</td><td>0.010</td></tr><tr><td>A213</td><td>김용태</td><td>rank(-ts_std(ret,252))</td><td><span class="pos">+0.14</span></td><td><span class="neg">-0.08</span></td><td>—</td><td>—</td><td>0.007</td></tr><tr><td>A214</td><td>김용태</td><td>neutralize(rank(-ts_std(ret,20)),A207,1.0)</td><td><span class="neg">-0.58</span></td><td><span class="neg">-0.87</span></td><td>—</td><td>—</td><td>0.037</td></tr><tr><td>A215</td><td>김용태</td><td>neutralize(rank(-ts_std(ret,60)),A207,1.0)</td><td><span class="neg">-0.42</span></td><td><span class="neg">-0.10</span></td><td>—</td><td>—</td><td>0.016</td></tr><tr><td>A216</td><td>김용태</td><td>neutralize(rank(-ts_std(ret,120)),A207,1.0)</td><td><span class="neg">-0.34</span></td><td><span class="neg">-0.17</span></td><td>—</td><td>—</td><td>0.010</td></tr><tr><td>A217</td><td>김용태</td><td>neutralize(rank(-ts_std(ret,60)),A207,0.5)</td><td><span class="neg">-0.26</span></td><td><span class="pos">+0.07</span></td><td>—</td><td>—</td><td>0.016</td></tr><tr><td>A218</td><td>김용태</td><td>neutralize(rank(-ts_std(ret,60)),A207,0.75)</td><td><span class="neg">-0.32</span></td><td><span class="pos">+0.03</span></td><td>—</td><td>—</td><td>0.016</td></tr><tr><td>A219</td><td>김용태</td><td>neutralize(rank(-ts_std(ret,60)),A207,0.85)</td><td><span class="neg">-0.35</span></td><td><span class="neg">-0.09</span></td><td>—</td><td>—</td><td>0.016</td></tr><tr><td>A220</td><td>김용태</td><td>neutralize(ts_mean(rank(-ts_std(ret,60)),20),A207,0.85)</td><td><span class="neg">-0.38</span></td><td><span class="pos">+0.09</span></td><td>—</td><td>—</td><td>0.014</td></tr><tr><td>A221</td><td>김용태</td><td>ts_mean(neutralize(rank(-ts_std(ret,60)),A207,0.85),20)</td><td><span class="neg">-0.41</span></td><td><span class="pos">+0.07</span></td><td>—</td><td>—</td><td>0.014</td></tr><tr><td>A305</td><td>박지성</td><td>rank(-ts_mean(volume*close/mktcap, 60))</td><td><span class="neg">-0.10</span></td><td><span class="pos">+0.01</span></td><td><span class="neg">-0.20</span></td><td>64%</td><td>0.013</td></tr><tr><td>A306</td><td>박지성</td><td>rank(-ts_mean(volume*close/mktcap, 60))</td><td><span class="pos">+0.01</span></td><td><span class="neg">-0.01</span></td><td><span class="neg">-0.13</span></td><td>64%</td><td>0.009</td></tr><tr><td>A307</td><td>박지성</td><td>rank(ts_mean(abs(ret)/(close*volume), 60))</td><td><span class="neg">-0.04</span></td><td><span class="neg">-0.45</span></td><td><span class="neg">-0.22</span></td><td>36%</td><td>0.011</td></tr><tr><td>A308</td><td>박지성</td><td>rank(ts_mean(abs(ret)/(close*volume), 60))</td><td><span class="pos">+0.03</span></td><td><span class="neg">-0.21</span></td><td><span class="neg">-0.01</span></td><td>36%</td><td>0.008</td></tr><tr><td>A309</td><td>박지성</td><td>rank(ts_mean(volume,21) / ts_mean(volume,252))</td><td><span class="pos">+0.31</span></td><td><span class="neg">-0.49</span></td><td><span class="pos">+0.25</span></td><td>64%</td><td>0.039</td></tr><tr><td>A310</td><td>박지성</td><td>rank(ts_mean(volume,21) / ts_mean(volume,252))</td><td><span class="pos">+0.44</span></td><td><span class="neg">-0.27</span></td><td><span class="pos">+0.31</span></td><td>64%</td><td>0.031</td></tr></table></div>
+</main>
+<footer>생성일 2026-12-17 · github.com/kyobak/SWIM · python -m experiments.build_dashboard</footer>
+</body></html>
